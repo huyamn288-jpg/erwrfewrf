@@ -310,13 +310,8 @@ public final class BlackHole {
 
 		int cx = (int) Math.floor(t.x);
 		int cz = (int) Math.floor(t.z);
-		int base = (int) Math.floor(t.y);
 		int R = (int) Math.ceil(next);
 		RandomSource r = h.random;
-
-		int minY = h.level.getMinBuildHeight();
-		int maxY = h.level.getMaxBuildHeight();
-		int topY = Math.min(maxY, base + 80);
 
 		// Visual front of the wave, and effects along the ring
 		int steps = 24;
@@ -421,7 +416,6 @@ public final class BlackHole {
 		}
 	}
 
-
 	// Material spirals inward from the outer disk toward the core
 	private static void spiralFlow(Hole h) {
 		for (int i = 0; i < 6; i++) {
@@ -454,7 +448,7 @@ public final class BlackHole {
 			double a = Math.PI * i / 16.0;
 			double rad = CORE_RADIUS + 1.5;
 			double x = h.center.x + Math.cos(a) * rad;
-			double y = h.center.y + Math.sin(a) * rad * 0.35 + 0.0;
+			double y = h.center.y + Math.sin(a) * rad * 0.35;
 			double z = h.center.z;
 			h.level.sendParticles(dust(0xBFE0FF, 1.1f), x, y, z, 1, 0, 0, 0, 0);
 			h.level.sendParticles(dust(0xBFE0FF, 1.1f), x, h.center.y - Math.sin(a) * rad * 0.35, z, 1, 0, 0, 0, 0);
@@ -507,10 +501,8 @@ public final class BlackHole {
 				((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f), scale);
 	}
 
-
 	// Clears every chunk inside the radius. Chunks fully inside are emptied section by section
-	// (one operation per 16x16x16 section, much faster than block by block). Edge chunks are
-	// cleared block by block only inside the radius.
+	// (much faster than block by block). Edge chunks are cleared block by block, only inside the radius.
 	private static void clearChunks(ServerLevel level, Vec3 t, double radius) {
 		int cx0 = ((int) Math.floor(t.x)) >> 4;
 		int cz0 = ((int) Math.floor(t.z)) >> 4;
@@ -532,7 +524,13 @@ public final class BlackHole {
 
 				if (inside) {
 					for (LevelChunkSection section : chunk.getSections()) {
-						section.getStates().fill(air);
+						for (int ly = 0; ly < 16; ly++) {
+							for (int lx = 0; lx < 16; lx++) {
+								for (int lz = 0; lz < 16; lz++) {
+									section.getStates().set(lx, ly, lz, air);
+								}
+							}
+						}
 						section.recalcBlockCounts();
 					}
 					chunk.setUnsaved(true);
